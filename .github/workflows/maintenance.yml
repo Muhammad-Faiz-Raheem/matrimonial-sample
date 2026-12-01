@@ -1,0 +1,41 @@
+name: Back up and verify content
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "18 2 * * *"
+permissions:
+  contents: read
+jobs:
+  backup:
+    if: vars.ENABLE_MEHR_BACKUPS == 'true'
+    runs-on: ubuntu-latest
+    environment: maintenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm }
+      - run: npm ci --omit=dev
+      - name: Export live content
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          test -n "$TURSO_DATABASE_URL" && test -n "$TURSO_AUTH_TOKEN"
+          node scripts/operations.js export "$RUNNER_TEMP/content.json"
+      - name: Encrypt and test restore on disposable storage
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          node scripts/backup-crypto.js seal "$RUNNER_TEMP/content.json" content.aes
+          node scripts/backup-crypto.js open content.aes "$RUNNER_TEMP/decrypted.json"
+          export DATA_DIR="$RUNNER_TEMP/restore"
+          node scripts/operations.js import "$RUNNER_TEMP/decrypted.json" --apply
+          node scripts/operations.js export "$RUNNER_TEMP/restored.json"
+          node -e "const a=require('node:assert/strict'); const d=process.env.RUNNER_TEMP; a.deepEqual(require(d+'/restored.json'),require(d+'/content.json'))"
+      - uses: actions/upload-artifact@v4
+        with: { name: encrypted-content, path: content.aes, retention-days: 30 }
+      - name: Expire temporary records
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/operations.js cleanup

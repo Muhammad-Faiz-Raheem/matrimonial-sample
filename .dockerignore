@@ -1,0 +1,11 @@
+.git
+.next
+data
+node_modules
+.env*
+!.env.example
+*.sqlite*
+*.log
+test-results
+playwright-report
+.smoke-data-*

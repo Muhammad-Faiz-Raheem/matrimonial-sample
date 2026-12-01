@@ -1,0 +1,37 @@
+{
+  "name": "mehr-next-seo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "predev": "node scripts/setup-local.js",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node --test tests/*.test.js",
+    "test:production": "node scripts/check-production.js && node scripts/check-outage.js",
+    "lint": "eslint .",
+    "preflight": "node --env-file-if-exists=.env.local scripts/operations.js preflight",
+    "db": "node --env-file-if-exists=.env.local scripts/operations.js",
+    "check:live": "node scripts/live-check.js",
+    "test:browser": "playwright test",
+    "prebuild": "node --env-file-if-exists=.env.local scripts/deploy-preflight.js",
+    "prestart": "node --env-file-if-exists=.env.local scripts/deploy-preflight.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.15",
+    "next": "^16.0.0",
+    "otpauth": "^9.6.0",
+    "pngjs": "^7.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^9.39.5"
+  }
+}
